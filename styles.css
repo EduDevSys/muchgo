@@ -260,3 +260,9 @@ body.sacudir{animation:sacudir .5s}
   linear-gradient(90deg,rgba(0,229,255,.08) 1px,transparent 1px) 0 0/1.5rem 1.5rem,#020a14}
 .holo-media img{object-fit:contain;padding:.6rem;filter:drop-shadow(0 0 1.2rem rgba(255,181,71,.35)) drop-shadow(0 .8rem 1rem rgba(0,0,0,.6))}
 .holo-media video{object-fit:contain;background:#000}
+
+/* ---------- Pantalla completa ---------- */
+.hud-acciones{display:flex;gap:.5rem}
+.hud-btn .ico-salir{display:none}
+#btn-pantalla.activa .ico-entrar{display:none}
+#btn-pantalla.activa .ico-salir{display:block}

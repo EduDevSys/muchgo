@@ -1,0 +1,13 @@
+{
+  "name": "MUCHGo · Cacería Jurásica",
+  "short_name": "MUCHGo",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#02060d",
+  "theme_color": "#02060d",
+  "icons": [
+    { "src": "assets/icono.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

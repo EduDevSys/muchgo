@@ -867,10 +867,31 @@ function completado() {
   Voz.decir({ texto: `¡Excelente! Llevas ${n} de ${total} huevos.` });
 }
 
+/* ================= PANTALLA COMPLETA ================= */
+const PantallaCompleta = {
+  soportada() { const e = document.documentElement; return !!(e.requestFullscreen || e.webkitRequestFullscreen); },
+  activa() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
+  entrar() {
+    const e = document.documentElement;
+    try {
+      const p = e.requestFullscreen ? e.requestFullscreen({ navigationUI: 'hide' }) : e.webkitRequestFullscreen && e.webkitRequestFullscreen();
+      Promise.resolve(p).then(() => { try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch {} }).catch(() => {});
+    } catch {}
+  },
+  salir() {
+    try { const p = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen && document.webkitExitFullscreen(); Promise.resolve(p).catch(() => {}); } catch {}
+  },
+  alternar() { this.activa() ? this.salir() : this.entrar(); },
+  actualizar() { $('#btn-pantalla').classList.toggle('activa', this.activa()); }
+};
+['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, () => PantallaCompleta.actualizar()));
+if (!PantallaCompleta.soportada()) $('#btn-pantalla').classList.add('oculto'); // iPhone no lo permite
+
 /* ================= INICIO ================= */
 async function iniciar() {
   const btn = $('#btn-iniciar');
   if (btn.disabled) return; btn.disabled = true;
+  PantallaCompleta.entrar(); // debe pedirse dentro del toque
   // 1) Permiso de brújula en iOS: debe pedirse dentro del toque
   let pOri = Promise.resolve();
   try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) pOri = DeviceOrientationEvent.requestPermission().catch(() => {}); } catch {}
@@ -977,6 +998,7 @@ pintarHuevos($('#hud-huevos'));
 $('#btn-iniciar').addEventListener('click', iniciar);
 $('#btn-descubrir').addEventListener('click', descubrir);
 $('#btn-continuar').addEventListener('click', escapar);
+$('#btn-pantalla').addEventListener('click', () => { Sonido.click(); PantallaCompleta.alternar(); });
 $('#btn-seguir').addEventListener('click', () => { Sonido.click(); navegar(); });
 $('#btn-musica').addEventListener('click', (e) => { const on = Sonido.alternarMusica(); e.currentTarget.classList.toggle('mute', !on); toast(on ? 'MÚSICA ACTIVADA' : 'MÚSICA SILENCIADA'); });
 document.querySelectorAll('[data-abrir]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); $('#' + a.dataset.abrir).classList.add('on'); }));
