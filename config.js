@@ -28,16 +28,17 @@ export const CONFIG = {
         video: "assets/dinos/trex.mp4",     // se repite en bucle mientras dura la narración
         narracionAudio: "assets/audio/narracion-trex.mp3", // si no existe, usa voz del sistema
         narracionTexto:
-          "Has descubierto al Tyrannosaurus rex, el rey de los lagartos tiranos. " +
-          "Vivió hace sesenta y ocho millones de años, al final del período Cretácico, en lo que hoy es Norteamérica. " +
-          "Medía hasta doce metros de largo y pesaba más de ocho toneladas. " +
-          "Su mordida es una de las más poderosas de todos los animales terrestres que han existido: podía triturar hueso. " +
-          "Pero cuidado… está a punto de escapar.",
+          "Espécimen identificado: Tiranosaurio Rex, el rey de los lagartos tiranos. " +
+          "Habitó lo que hoy es Norteamérica hace unos sesenta y seis millones de años, al final del período Cretácico. " +
+          "Medía hasta doce metros de largo y pesaba alrededor de ocho toneladas, más que un elefante africano. " +
+          "Su mordida es una de las más poderosas de todos los animales terrestres conocidos: podía triturar hueso. " +
+          "Sus brazos eran cortos, pero su olfato y su vista lo convertían en un cazador formidable. " +
+          "Pero cuidado… está despertando. ¡No dejes que se escape!",
         datos: [
           ["PERÍODO", "Cretácico sup."],
-          ["ANTIGÜEDAD", "68–66 M años"],
-          ["LONGITUD", "Hasta 12 m"],
-          ["PESO", "8 – 9 t"],
+          ["ANTIGÜEDAD", "~66 M años"],
+          ["LONGITUD", "12 – 13 m"],
+          ["PESO", "≈ 8 t"],
           ["DIETA", "Carnívoro"],
           ["MORDIDA", "Tritura hueso"]
         ]
