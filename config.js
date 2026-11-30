@@ -24,8 +24,8 @@ export const CONFIG = {
       dino: {
         nombre: "TYRANNOSAURUS REX",
         apodo: "El rey de los lagartos tiranos",
-        imagen: "assets/dinos/trex.jpg",   // foto hiperrealista
-        video: "",                         // opcional: "assets/dinos/trex.mp4" (reemplaza a la foto)
+        imagen: "assets/dinos/trex.png",   // PNG con fondo transparente (respaldo si falla el video)
+        video: "assets/dinos/trex.mp4",     // se repite en bucle mientras dura la narración
         narracionAudio: "assets/audio/narracion-trex.mp3", // si no existe, usa voz del sistema
         narracionTexto:
           "Has descubierto al Tyrannosaurus rex, el rey de los lagartos tiranos. " +

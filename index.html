@@ -71,6 +71,11 @@
   <div id="navegacion">
     <div class="estado-gps" id="estado-gps"><i></i><span>BUSCANDO SEÑAL GPS…</span></div>
 
+    <div class="instruccion" id="instruccion">
+      <span class="instr-ico" id="instr-ico">⟳</span>
+      <span class="instr-txt" id="instr-txt">LOCALIZANDO…</span>
+    </div>
+
     <div class="radar">
       <div class="radar-barrido"></div>
       <div class="radar-anillos"><i></i><i></i><i></i></div>
@@ -80,7 +85,7 @@
         <span class="card n">N</span><span class="card e">E</span><span class="card s">S</span><span class="card o">O</span>
       </div>
       <div class="flecha" id="flecha">
-        <svg viewBox="0 0 100 100"><defs><linearGradient id="gF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ff9ff"/><stop offset="1" stop-color="#00a2ff"/></linearGradient></defs><path d="M50 6 L70 58 L50 48 L30 58 Z" fill="url(#gF)"/></svg>
+        <svg viewBox="0 0 100 100"><defs><linearGradient id="gF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ff9ff"/><stop offset="1" stop-color="#00a2ff"/></linearGradient></defs><path d="M50 4 L74 62 L50 50 L26 62 Z" fill="url(#gF)"/></svg>
       </div>
     </div>
 
@@ -101,6 +106,10 @@
     <p class="contador-toques oculto" id="contador-toques"></p>
   </div>
 
+  <div class="giro izq oculto" id="giro-izq"><i></i><i></i><i></i></div>
+  <div class="giro der oculto" id="giro-der"><i></i><i></i><i></i></div>
+  <div class="levanta oculto" id="levanta">📱 Sostén el celular vertical, como para tomar una foto</div>
+
   <div class="calibrar oculto" id="calibrar">
     <div class="ocho">∞</div>
     <p>Calibra la brújula: mueve tu celular dibujando un 8</p>
@@ -113,8 +122,8 @@
     <div class="holo-esquinas"><i></i><i></i><i></i><i></i></div>
     <div class="holo-media" id="holo-media">
       <img id="dino-img" alt="Dinosaurio">
-      <video id="dino-video" playsinline></video>
-      <div class="media-falta" id="media-falta">COLOCA LA FOTOGRAFÍA EN<br><code>assets/dinos/trex.jpg</code></div>
+      <video id="dino-video" playsinline muted loop preload="auto"></video>
+      <div class="media-falta" id="media-falta">COLOCA LA FOTOGRAFÍA EN<br><code>assets/dinos/trex.png</code></div>
       <div class="media-escaneo"></div>
       <div class="media-glitch"></div>
     </div>

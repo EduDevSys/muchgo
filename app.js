@@ -323,24 +323,38 @@ const Brujula = {
     if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', h);
     else window.addEventListener('deviceorientation', h);
   },
+  inclinacion: 90,
   evento(e) {
     let r = null;
+    if (e.beta != null) this.inclinacion = Math.abs(e.beta);
     if (typeof e.webkitCompassHeading === 'number') {
+      // iOS: ya compensa inclinación
       r = e.webkitCompassHeading;
       const acc = e.webkitCompassAccuracy;
       $('#calibrar').classList.toggle('oculto', !(acc < 0 || acc > 30) || estado !== 'navegando');
     } else if (e.alpha != null && (e.absolute || e.type === 'deviceorientationabsolute')) {
-      r = 360 - e.alpha;
+      // Android: si el celular está vertical, rumbo de la cámara trasera; si está plano, rumbo de la parte superior
+      r = Math.abs(e.beta) > 45 ? rumboCamara(e.alpha, e.beta, e.gamma) : 360 - e.alpha;
     }
-    if (r == null) return;
+    if (r == null || isNaN(r)) return;
     const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
     r = (r + ang + 360) % 360;
     // suavizado circular
-    let dlt = ((r - this.rumbo + 540) % 360) - 180;
-    this.rumbo = (this.rumbo + dlt * 0.25 + 360) % 360;
+    const dlt = ((r - this.rumbo + 540) % 360) - 180;
+    this.rumbo = (this.rumbo + dlt * 0.2 + 360) % 360;
     this.disponible = true; this._ultimo = performance.now();
   }
 };
+// Rumbo hacia donde apunta la cámara trasera (W3C DeviceOrientation, compensado por inclinación)
+function rumboCamara(alpha, beta, gamma) {
+  const x = rad(beta || 0), y = rad(gamma || 0), z = rad(alpha || 0);
+  const cX = Math.cos(x), cY = Math.cos(y), cZ = Math.cos(z), sX = Math.sin(x), sY = Math.sin(y), sZ = Math.sin(z);
+  const Vx = -cZ * sY - sZ * sX * cY;
+  const Vy = -sZ * sY + cZ * sX * cY;
+  let h = Math.atan(Vx / Vy);
+  if (Vy < 0) h += Math.PI; else if (Vx < 0) h += 2 * Math.PI;
+  return deg(h);
+}
 
 /* ================= ESCENA 3D ================= */
 const Escena = (() => {
@@ -600,6 +614,40 @@ const Escena = (() => {
   };
 })();
 
+/* ================= GUÍA DE DIRECCIÓN ================= */
+let guiaEstado = '';
+function guiar(rel) {
+  const a = Math.abs(rel);
+  let modo;
+  if (!Brujula.disponible) modo = 'sin';
+  else if (a <= 25) modo = 'frente';
+  else if (a >= 150) modo = 'vuelta';
+  else modo = rel > 0 ? 'der' : 'izq';
+  // histéresis para no parpadear entre frente/giro
+  if (guiaEstado === 'frente' && a <= 35 && Brujula.disponible) modo = 'frente';
+  const plano = Brujula.disponible && Brujula.inclinacion < 35;
+  $('#levanta').classList.toggle('oculto', !plano);
+  $('#giro-izq').classList.toggle('oculto', !(modo === 'izq' || modo === 'vuelta'));
+  $('#giro-der').classList.toggle('oculto', modo !== 'der');
+  if (modo === guiaEstado) return;
+  if (modo === 'frente' && guiaEstado && guiaEstado !== 'frente') { Sonido.tono && Sonido.ctx && Sonido.tono(1568, 0.12, { vol: 0.12 }); vibrar(40); }
+  guiaEstado = modo;
+  const T = {
+    frente: ['⬆', '¡DE FRENTE! CAMINA'],
+    der: ['↻', 'GIRA A LA DERECHA'],
+    izq: ['↺', 'GIRA A LA IZQUIERDA'],
+    vuelta: ['⤾', 'DA LA VUELTA'],
+    sin: ['◎', 'SIGUE EL PULSO DEL RADAR']
+  }[modo];
+  $('#instr-ico').textContent = T[0]; $('#instr-txt').textContent = T[1];
+  $('#instruccion').classList.toggle('frente', modo === 'frente');
+  $('#flecha').classList.toggle('frente', modo === 'frente');
+}
+function ocultarGuia() {
+  ['#giro-izq', '#giro-der', '#levanta'].forEach((q) => $(q).classList.add('oculto'));
+  guiaEstado = '';
+}
+
 /* ================= FLUJO PRINCIPAL ================= */
 let estado = 'inicio', objetivo = null, radarTimer = null, distActual = null;
 let tendencia = { d: null, t: 0, txt: '' }, toquesEscape = 0;
@@ -625,7 +673,7 @@ function ciclo() {
   if (estado !== 'navegando' && estado !== 'encuentro') return;
   const info = datosObjetivo();
   const r = Brujula.rumbo;
-  $('#brujula').style.transform = `rotate(${-r}deg)`;
+  $('#brujula').style.setProperty('--r', r.toFixed(1));
   if (!info) { distActual = null; return; }
   distActual = info.d;
 
@@ -633,8 +681,9 @@ function ciclo() {
     if (!Sim.activo && info.d > CONFIG.radioSalida) volverANavegar();
     return;
   }
-  const rel = info.b - r;
+  const rel = ((info.b - r + 540) % 360) - 180;   // -180..180 (negativo = izquierda)
   $('#flecha').style.transform = `rotate(${rel}deg)`;
+  guiar(rel);
   const norm = clamp(info.d / 400, 0.1, 0.9);
   const blip = $('#radar-blip'), rr = $('.radar').clientWidth / 2;
   blip.style.transform = `translate(${Math.sin(rad(rel)) * norm * rr}px, ${-Math.cos(rad(rel)) * norm * rr}px)`;
@@ -681,6 +730,8 @@ function navegar() {
   $('#navegacion').classList.remove('oculto'); $('#encuentro').classList.add('oculto');
   pintarHuevos($('#hud-huevos'));
   if (!objetivo) {
+    ocultarGuia();
+    $('#instr-ico').textContent = '★'; $('#instr-txt').textContent = 'COLECCIÓN AL DÍA';
     const et = $('#prox-etiqueta'); et.textContent = '¡COLECCIÓN EN CURSO!'; et.style.color = '#3dff9a';
     $('#prox-tip').textContent = 'Has capturado todos los huevos disponibles. Próximamente más.';
     $('#termometro-nivel').style.width = '100%';
@@ -693,6 +744,7 @@ function volverANavegar() {
 }
 
 function encuentro() {
+  ocultarGuia();
   estado = 'encuentro'; clearTimeout(radarTimer);
   $('#calibrar').classList.add('oculto');
   Sonido.encontrado(); vibrar([80, 60, 80, 60, 200]); flash();
@@ -726,9 +778,9 @@ function revelar() {
   const img = $('#dino-img'), vid = $('#dino-video'), falta = $('#media-falta');
   [img, vid, falta].forEach((e) => e.classList.remove('on'));
   if (d.video) {
-    vid.src = d.video; vid.classList.add('on'); vid.muted = false;
+    vid.src = d.video; vid.poster = d.imagen || ''; vid.loop = true; vid.muted = true; vid.classList.add('on');
     vid.onerror = () => { vid.classList.remove('on'); mostrarImagen(); };
-    vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}); });
+    vid.play().catch(() => {});
   } else mostrarImagen();
   function mostrarImagen() {
     img.onload = () => img.classList.add('on');
@@ -794,7 +846,7 @@ function capturar() {
   document.body.appendChild(f);
   setTimeout(() => {
     if (slot) { const r = slot.getBoundingClientRect(); f.style.left = (r.left + r.width / 2) + 'px'; f.style.top = (r.top + r.height / 2) + 'px'; }
-    f.style.width = '26px'; f.style.height = '34px'; f.style.margin = '-17px 0 0 -13px';
+    if (slot) { const r = slot.getBoundingClientRect(); f.style.width = r.width + 'px'; f.style.height = r.height + 'px'; }
   }, 650);
   setTimeout(() => {
     f.remove();
