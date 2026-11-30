@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#02060d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>MUCHGo · Agencia Digital</title>
+<link rel="stylesheet" href="lib/fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./lib/three/build/three.module.js",
+  "three/addons/": "./lib/three/examples/jsm/"
+} }
+</script>
+</head>
+<body class="en-splash">
+
+<!-- Fondo: cámara + rejilla -->
+<video id="camara" playsinline muted autoplay></video>
+<div id="fondo-grid"></div>
+<canvas id="escena3d"></canvas>
+<div id="flash"></div>
+<div class="scanlines"></div>
+
+<!-- ============ SPLASH ============ -->
+<section id="splash" class="pantalla activa">
+  <div class="splash-fondo"></div>
+  <header class="splash-cabecera">
+    <div class="placa placa-adt"><img src="assets/logos/adt.png" alt="Agencia Digital Tecnológica del Estado de Chiapas"></div>
+  </header>
+  <div class="splash-centro">
+    <div class="logo-anillo">
+      <svg viewBox="0 0 200 200" class="anillo-svg">
+        <circle cx="100" cy="100" r="92" class="a1"/>
+        <circle cx="100" cy="100" r="78" class="a2"/>
+        <circle cx="100" cy="100" r="64" class="a3"/>
+      </svg>
+      <div class="logo-nucleo">
+        <svg viewBox="0 0 60 80" class="logo-huevo"><path d="M30 2C14 2 2 32 2 50c0 16 12 28 28 28s28-12 28-28C58 32 46 2 30 2z"/></svg>
+      </div>
+    </div>
+    <h1 class="splash-titulo" data-text="MUCHGo">MUCH<span>Go</span></h1>
+    <p class="splash-sub">CACERÍA JURÁSICA · REALIDAD AUMENTADA</p>
+    <div class="boot">
+      <div class="boot-barra"><span id="boot-progreso"></span></div>
+      <p id="boot-texto">SISTEMA LISTO</p>
+    </div>
+    <button id="btn-iniciar" class="btn-neon">TOCA PARA INICIAR</button>
+  </div>
+  <div class="splash-pie">
+    <p class="aviso-mini">Usamos tu ubicación, cámara y brújula solo en tu dispositivo para guiarte al huevo. No se guardan ni se envían. <a href="#" data-abrir="modal-info">Aviso de privacidad</a></p>
+    <div id="powered" class="placa placa-sata"><img src="assets/logos/sata.png" alt="Creado en SATA · Semillero de Apps y Tecnología de la ADITECH"></div>
+  </div>
+</section>
+
+<!-- ============ CACERÍA (HUD) ============ -->
+<section id="caceria" class="pantalla">
+  <header class="hud-top">
+    <div class="hud-marca" id="hud-marca">MUCH<b>Go</b><small>AGENCIA DIGITAL · SATA</small></div>
+    <div class="hud-huevos" id="hud-huevos"></div>
+    <button class="hud-btn" id="btn-musica" aria-label="Silenciar música">
+      <svg viewBox="0 0 24 24" class="ico-on"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+      <svg viewBox="0 0 24 24" class="ico-off"><path d="M4 9v6h4l5 4V5L8 9H4zm16.6 3 2.1-2.1-1.4-1.4-2.1 2.1-2.1-2.1-1.4 1.4 2.1 2.1-2.1 2.1 1.4 1.4 2.1-2.1 2.1 2.1 1.4-1.4z"/></svg>
+    </button>
+  </header>
+
+  <!-- Navegación -->
+  <div id="navegacion">
+    <div class="estado-gps" id="estado-gps"><i></i><span>BUSCANDO SEÑAL GPS…</span></div>
+
+    <div class="radar">
+      <div class="radar-barrido"></div>
+      <div class="radar-anillos"><i></i><i></i><i></i></div>
+      <div class="radar-cruz"></div>
+      <div class="radar-blip" id="radar-blip"></div>
+      <div class="brujula" id="brujula">
+        <span class="card n">N</span><span class="card e">E</span><span class="card s">S</span><span class="card o">O</span>
+      </div>
+      <div class="flecha" id="flecha">
+        <svg viewBox="0 0 100 100"><defs><linearGradient id="gF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ff9ff"/><stop offset="1" stop-color="#00a2ff"/></linearGradient></defs><path d="M50 6 L70 58 L50 48 L30 58 Z" fill="url(#gF)"/></svg>
+      </div>
+    </div>
+
+    <div class="proximidad">
+      <p class="prox-etiqueta" id="prox-etiqueta">ESCANEANDO</p>
+      <div class="termometro"><span id="termometro-nivel"></span></div>
+      <p class="prox-tip" id="prox-tip">Sigue la flecha. El pulso se acelera al acercarte.</p>
+    </div>
+
+    <p class="aviso-seguridad">⚠ Mantente atento a tu entorno al caminar</p>
+  </div>
+
+  <!-- Encuentro -->
+  <div id="encuentro" class="oculto">
+    <p class="encuentro-titulo" id="encuentro-titulo">¡HUEVO DETECTADO!</p>
+    <div class="mira" id="mira"><i></i><i></i><i></i><i></i></div>
+    <button id="btn-descubrir" class="btn-neon grande">TOCA AQUÍ</button>
+    <p class="contador-toques oculto" id="contador-toques"></p>
+  </div>
+
+  <div class="calibrar oculto" id="calibrar">
+    <div class="ocho">∞</div>
+    <p>Calibra la brújula: mueve tu celular dibujando un 8</p>
+  </div>
+</section>
+
+<!-- ============ REVELACIÓN ============ -->
+<section id="revelacion" class="pantalla">
+  <div class="holo-marco">
+    <div class="holo-esquinas"><i></i><i></i><i></i><i></i></div>
+    <div class="holo-media" id="holo-media">
+      <img id="dino-img" alt="Dinosaurio">
+      <video id="dino-video" playsinline></video>
+      <div class="media-falta" id="media-falta">COLOCA LA FOTOGRAFÍA EN<br><code>assets/dinos/trex.jpg</code></div>
+      <div class="media-escaneo"></div>
+      <div class="media-glitch"></div>
+    </div>
+    <div class="holo-info">
+      <p class="holo-tag">ESPÉCIMEN IDENTIFICADO</p>
+      <h2 id="dino-nombre" class="glitch" data-text="">—</h2>
+      <p id="dino-apodo" class="holo-apodo"></p>
+      <div class="ondas" id="ondas"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="datos" id="dino-datos"></div>
+    </div>
+  </div>
+  <button id="btn-continuar" class="btn-neon oculto">¡ATRÁPALO!</button>
+</section>
+
+<!-- ============ COMPLETADO ============ -->
+<section id="completado" class="pantalla">
+  <div class="completado-caja">
+    <p class="holo-tag">CAPTURA EXITOSA</p>
+    <h2 id="completado-titulo">¡T-REX CAPTURADO!</h2>
+    <p id="completado-texto">Huevo 1 de 3 asegurado.</p>
+    <div class="hud-huevos grande" id="completado-huevos"></div>
+    <button id="btn-seguir" class="btn-neon">SEGUIR EXPLORANDO</button>
+  </div>
+</section>
+
+<!-- Mensaje flotante -->
+<div id="toast"></div>
+
+<!-- ============ MODAL INFO ============ -->
+<div class="modal" id="modal-info">
+  <div class="modal-caja">
+    <h3>Aviso de privacidad simplificado</h3>
+    <p>La Agencia Digital Tecnológica del Estado de Chiapas, a través de SATA, utiliza tu <b>ubicación</b>, <b>cámara</b> y <b>sensores de orientación</b> exclusivamente para guiarte hacia los puntos de la experiencia y mostrar contenido de realidad aumentada. Estos datos se procesan <b>únicamente en tu dispositivo</b>: no se almacenan en servidores ni se transfieren a terceros. Tu progreso se guarda solo en el navegador de tu celular.</p>
+    <p>Puedes retirar los permisos en cualquier momento desde la configuración de tu navegador.</p>
+    <h3>Seguridad</h3>
+    <p>No uses la aplicación mientras cruzas calles o manejas. Mantente atento a tu entorno.</p>
+    <h3>Créditos</h3>
+    <p id="creditos">MUCHGo · Desarrollo: SATA · Semillero de Aplicaciones y Tecnologías de la Agencia. Efectos de sonido y música sintetizados en tiempo real. Motor 3D: three.js (licencia MIT). Tipografías Orbitron y Rajdhani (SIL Open Font License).</p>
+    <button class="btn-neon" data-cerrar>ENTENDIDO</button>
+  </div>
+</div>
+
+<!-- ============ PANEL DEMO (5 toques en "SATA") ============ -->
+<div class="modal" id="modal-demo">
+  <div class="modal-caja demo">
+    <h3>Modo demostración</h3>
+    <div class="demo-debug" id="demo-debug">—</div>
+    <button class="btn-demo" id="demo-aqui">📍 Fijar huevo en mi ubicación</button>
+    <label class="demo-label">Simular distancia: <b id="demo-dist-val">apagado</b>
+      <input type="range" id="demo-dist" min="0" max="400" value="400">
+    </label>
+    <button class="btn-demo" id="demo-sim-off">Usar GPS real</button>
+    <button class="btn-demo" id="demo-saltar">🥚 Saltar al huevo</button>
+    <button class="btn-demo" id="demo-reset">↺ Reiniciar progreso</button>
+    <button class="btn-neon" data-cerrar>CERRAR</button>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
