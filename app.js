@@ -76,6 +76,13 @@ function pintarHuevos(cont) {
     d.innerHTML = SVG_HUEVO;
     cont.appendChild(d);
   }
+  if (cont.id === 'hud-huevos') actualizarCuenta(false);
+}
+function actualizarCuenta(animar) {
+  const n = Progreso.get().filter((id) => CONFIG.puntos.some((p) => p.id === id)).length;
+  const c = $('#col-cuenta'); if (!c) return;
+  c.innerHTML = `<b>${n}</b>/${CONFIG.totalHuevos}`;
+  if (animar) { c.classList.remove('sube'); void c.offsetWidth; c.classList.add('sube'); }
 }
 
 /* ================= AUDIO (Web Audio, sintetizado) ================= */
@@ -614,8 +621,40 @@ const Escena = (() => {
   };
 })();
 
+/* ================= PERSONAJE GUÍA ================= */
+const Guia = {
+  listo: false, _t: null, _ultimo: '', _hora: 0, _estado: '', _dir: 'der', _emocion: false,
+  mostrar(si) { $('#guia').classList.toggle('oculto', !si || !CONFIG.guia.activo); },
+  estado(e) { if (e === this._estado) return; this._estado = e; $('#guia').dataset.estado = e; },
+  dir(d) { if (d === this._dir) return; this._dir = d; $('#guia').dataset.dir = d; },
+  emocion(si) { this._emocion = si; },
+  orientar(modo, plano) {
+    if (modo === 'izq' || modo === 'vuelta') this.dir('izq'); else this.dir('der');
+    if (this._emocion) this.estado('salta');
+    else if (modo === 'frente') this.estado('camina');
+    else if (modo === 'izq' || modo === 'der' || modo === 'vuelta') this.estado('senala');
+    else this.estado('idle');
+    if (plano && performance.now() - this._hora > 8000) this.decir('Levanta el celular, como para tomar una foto. 📱');
+  },
+  decir(txt, ms = 4000, ya = false) {
+    if (!txt || !CONFIG.guia.activo) return;
+    const ahora = performance.now();
+    if (txt === this._ultimo && ahora - this._hora < 10000) return;
+    if (!ya && this._hora && ahora - this._hora < 3200) { // no pisar el mensaje anterior
+      clearTimeout(this._q); this._q = setTimeout(() => this.decir(txt, ms, true), 3200 - (ahora - this._hora)); return;
+    }
+    this._ultimo = txt; this._hora = ahora;
+    const g = $('#guia-globo');
+    $('#guia-texto').textContent = txt;
+    g.classList.remove('on'); void g.offsetWidth; g.classList.add('on');
+    if (Sonido.ctx) { Sonido.tono(1200, 0.07, { vol: 0.06, tipo: 'triangle' }); Sonido.tono(1650, 0.09, { vol: 0.06, tipo: 'triangle', cuando: 0.07 }); }
+    clearTimeout(this._t); this._t = setTimeout(() => g.classList.remove('on'), ms);
+  },
+  callar() { clearTimeout(this._t); clearTimeout(this._q); $('#guia-globo').classList.remove('on'); }
+};
+
 /* ================= GUÍA DE DIRECCIÓN ================= */
-let guiaEstado = '';
+let guiaEstado = '', ultimoNivel = '';
 function guiar(rel) {
   const a = Math.abs(rel);
   let modo;
@@ -629,6 +668,7 @@ function guiar(rel) {
   $('#levanta').classList.toggle('oculto', !plano);
   $('#giro-izq').classList.toggle('oculto', !(modo === 'izq' || modo === 'vuelta'));
   $('#giro-der').classList.toggle('oculto', modo !== 'der');
+  Guia.orientar(modo, plano);
   if (modo === guiaEstado) return;
   if (modo === 'frente' && guiaEstado && guiaEstado !== 'frente') { Sonido.tono && Sonido.ctx && Sonido.tono(1568, 0.12, { vol: 0.12 }); vibrar(40); }
   guiaEstado = modo;
@@ -661,10 +701,10 @@ function datosObjetivo() {
 }
 
 const NIVELES = [
-  { max: 50, txt: '¡MUY CERCA!', color: '#ff3b5c', tip: 'Está a unos pasos. Mira a tu alrededor.' },
-  { max: 120, txt: 'CALIENTE', color: '#ff7a3b', tip: 'Vas muy bien. Sigue la flecha.' },
-  { max: 250, txt: 'TIBIO', color: '#ffb547', tip: 'Te estás acercando.' },
-  { max: Infinity, txt: 'FRÍO', color: '#4ab8ff', tip: 'Estás lejos. Sigue la flecha.' }
+  { max: 50, txt: '¡MUY CERCA!', color: '#ff3b5c', guia: '¡Está aquí cerquita! Camina despacio y mira a tu alrededor.' },
+  { max: 120, txt: 'CALIENTE', color: '#ff7a3b', guia: '¡Caliente, caliente! Ya casi llegamos.' },
+  { max: 250, txt: 'TIBIO', color: '#ffb547', guia: '¡Vamos bien! Ya se siente cerca.' },
+  { max: Infinity, txt: 'FRÍO', color: '#4ab8ff', guia: 'Todavía está lejos. Sigue la flecha y yo te aviso.' }
 ];
 
 function ciclo() {
@@ -691,20 +731,35 @@ function ciclo() {
   const nv = NIVELES.find((n) => info.d <= n.max);
   const et = $('#prox-etiqueta');
   et.textContent = nv.txt; et.style.color = nv.color; et.style.textShadow = `0 0 14px ${nv.color}`;
-  $('#termometro-nivel').style.width = (100 - clamp(info.d / 400, 0, 0.96) * 100) + '%';
+  pintarMedidor(info.d, nv.color);
   $('.radar').classList.toggle('rapido', info.d < 120);
+  if (nv.txt !== ultimoNivel) {
+    const primero = !ultimoNivel; ultimoNivel = nv.txt;
+    if (!primero) Guia.decir(nv.guia);
+    Guia.emocion(info.d <= 50);
+  }
 
   const ahora = performance.now();
   if (tendencia.d == null) tendencia = { d: info.d, t: ahora, txt: '' };
   else if (ahora - tendencia.t > 3000) {
     const dd = info.d - tendencia.d;
-    tendencia.txt = dd > 4 ? 'Te estás alejando… da la vuelta.' : dd < -4 ? '¡Vas bien, sigue así!' : '';
-    tendencia.d = info.d; tendencia.t = ahora;
+    const dir = dd > 4 ? 'baja' : dd < -4 ? 'sube' : 'igual';
+    const td = $('#tendencia');
+    td.className = 'tendencia' + (dir === 'igual' ? '' : ' ' + dir);
+    td.innerHTML = dir === 'sube' ? '<span>▲</span> TE ACERCAS' : dir === 'baja' ? '<span>▼</span> TE ALEJAS' : '<span>●</span> ESTABLE';
+    if (dir === 'baja' && tendencia.dir !== 'baja') Guia.decir('¡Uy! Nos estamos alejando. Da la vuelta y sigue la flecha.');
+    else if (dir === 'sube' && tendencia.dir === 'baja') Guia.decir('¡Eso! Ahora sí vamos bien.');
+    tendencia.dir = dir; tendencia.d = info.d; tendencia.t = ahora;
   }
-  const sinBrujula = !Brujula.disponible ? ' (Brújula no disponible: guíate por el pulso.)' : '';
-  $('#prox-tip').textContent = (tendencia.txt || nv.tip) + sinBrujula;
 
   if (info.d <= CONFIG.radioActivacion) encuentro();
+}
+
+function pintarMedidor(d, color) {
+  const m = $('#medidor'), n = d == null ? 0 : Math.max(1, Math.ceil((1 - clamp(d / 400, 0, 1)) * 10));
+  m.style.setProperty('--nivel', color || '#4ab8ff');
+  [...m.children].forEach((b, i) => b.classList.toggle('on', i < n));
+  m.classList.toggle('max', n >= 9);
 }
 
 function radar() {
@@ -729,13 +784,17 @@ function navegar() {
   mostrarPantalla('caceria');
   $('#navegacion').classList.remove('oculto'); $('#encuentro').classList.add('oculto');
   pintarHuevos($('#hud-huevos'));
+  $('#caceria').dataset.modo = 'nav';
+  ultimoNivel = ''; Guia.mostrar(true); Guia.estado('idle');
+  if (!Guia.listo) { Guia.listo = true; Guia.decir(CONFIG.guia.saludo, 5000); }
   if (!objetivo) {
     ocultarGuia();
     $('#instr-ico').textContent = '★'; $('#instr-txt').textContent = 'COLECCIÓN AL DÍA';
-    const et = $('#prox-etiqueta'); et.textContent = '¡COLECCIÓN EN CURSO!'; et.style.color = '#3dff9a';
-    $('#prox-tip').textContent = 'Has capturado todos los huevos disponibles. Próximamente más.';
-    $('#termometro-nivel').style.width = '100%';
+    const et = $('#prox-etiqueta'); et.textContent = '¡COMPLETO!'; et.style.color = '#3dff9a';
+    pintarMedidor(0, '#3dff9a');
+    $('#tendencia').innerHTML = '<span>★</span> PRÓXIMAMENTE MÁS';
     $('#radar-blip').style.opacity = 0;
+    Guia.decir('¡Colección al día! Pronto habrá más huevos por descubrir.', 6000);
   }
   radar();
 }
@@ -749,6 +808,8 @@ function encuentro() {
   $('#calibrar').classList.add('oculto');
   Sonido.encontrado(); vibrar([80, 60, 80, 60, 200]); flash();
   $('#navegacion').classList.add('oculto'); $('#encuentro').classList.remove('oculto');
+  $('#caceria').dataset.modo = 'enc';
+  Guia.dir('der'); Guia.estado('salta'); Guia.decir('¡Lo encontraste! Tócalo para descubrir qué hay dentro.', 5000);
   const tit = $('#encuentro-titulo'); tit.textContent = '¡HUEVO DETECTADO!'; tit.classList.remove('alerta');
   $('#btn-descubrir').classList.remove('oculto'); $('#mira').classList.remove('oculto'); $('#contador-toques').classList.add('oculto');
   Escena.mostrar(objetivo.colorHuevo);
@@ -758,7 +819,7 @@ function encuentro() {
 
 async function descubrir() {
   if (estado !== 'encuentro') return;
-  estado = 'rompiendo'; Voz.callar();
+  estado = 'rompiendo'; Voz.callar(); Guia.estado('idle'); Guia.callar();
   Escena.interactivo(null);
   $('#btn-descubrir').classList.add('oculto'); $('#mira').classList.add('oculto');
   $('#encuentro-titulo').textContent = 'ANALIZANDO ESPÉCIMEN…';
@@ -820,6 +881,8 @@ function escapar() {
   Sonido.alarma(); Sonido.atenuarMusica(false); flash();
   Voz.decir({ texto: '¡No dejes que se escape! ¡Captúralo!' });
   Escena.escape();
+  $('#caceria').dataset.modo = 'enc';
+  Guia.estado('salta'); setTimeout(() => Guia.decir('¡Rápido! Toca el huevo tres veces para atraparlo.', 4500), 1800);
   Escena.interactivo((acierto) => {
     if (estado !== 'escape') return;
     if (!acierto) { Sonido.fallo(); return; }
@@ -829,6 +892,7 @@ function escapar() {
     if (toquesEscape < 3) {
       Sonido.zap(); Sonido.whoosh(); sacudir();
       toast(toquesEscape === 1 ? '¡SE MUEVE! ¡OTRA VEZ!' : '¡CASI! ¡UNA MÁS!');
+      Guia.decir(toquesEscape === 1 ? '¡Se movió! ¡Otra vez!' : '¡Casi! ¡Una más!', 2200);
       Escena.saltar(toquesEscape);
     } else capturar();
   });
@@ -852,6 +916,8 @@ function capturar() {
     f.remove();
     Progreso.add(objetivo.id);
     if (slot) { slot.classList.remove('objetivo'); slot.classList.add('ok'); }
+    actualizarCuenta(true);
+    Guia.estado('feliz'); Guia.decir('¡Lo atrapamos! ¡Somos un gran equipo!', 3500);
     Sonido.encender(); vibrar(120);
   }, 1600);
   setTimeout(completado, 3000);
@@ -993,6 +1059,7 @@ function ocultarHuevoCerca() {
 
 /* ================= EVENTOS ================= */
 aplicarOverrides();
+$('#guia-nombre').textContent = CONFIG.guia.nombre.toUpperCase();
 Escena.init();
 pintarHuevos($('#hud-huevos'));
 $('#btn-iniciar').addEventListener('click', iniciar);

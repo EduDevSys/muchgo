@@ -55,5 +55,12 @@ export const CONFIG = {
     musica: "assets/audio/musica.mp3"
   },
 
+  // Personaje guía (diseño original de SATA)
+  guia: {
+    activo: true,
+    nombre: "Rexi",
+    saludo: "¡Hola! Soy Rexi. Sígueme, te ayudo a encontrar el huevo."
+  },
+
   textoEncontrado: "¡Has encontrado uno de los huevos! Toca para descubrirlo."
 };

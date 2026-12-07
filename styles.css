@@ -266,3 +266,92 @@ body.sacudir{animation:sacudir .5s}
 .hud-btn .ico-salir{display:none}
 #btn-pantalla.activa .ico-entrar{display:none}
 #btn-pantalla.activa .ico-salir{display:block}
+
+/* =====================================================================
+   REDISEÑO: radar compacto, marcador, colección y personaje guía
+   ===================================================================== */
+#navegacion{justify-content:flex-start;gap:.7rem;padding:0 .9rem calc(.8rem + var(--safe-b))}
+.espaciador{flex:1}
+.instruccion{width:auto;min-width:16rem;padding:.65rem 1rem}
+.instr-ico{font-size:1.6rem}.instr-txt{font-size:.95rem}
+
+/* Panel inferior: radar + marcador */
+.panel-inferior{width:100%;display:flex;align-items:stretch;gap:.7rem;padding:.7rem;background:rgba(3,14,26,.72);
+  border:1px solid var(--linea);box-shadow:0 0 1.4rem rgba(0,229,255,.2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  clip-path:polygon(1rem 0,100% 0,100% calc(100% - 1rem),calc(100% - 1rem) 100%,0 100%,0 1rem)}
+.radar{width:9.6rem;flex:none;border-width:1.5px;box-shadow:0 0 1rem rgba(0,229,255,.4),inset 0 0 1.5rem rgba(0,229,255,.25)}
+.brujula .card{font-size:.62rem;width:1rem;height:1rem;margin:-.5rem}
+.brujula .n{top:.7rem}.brujula .s{top:calc(100% - .7rem)}.brujula .e{left:calc(100% - .7rem)}.brujula .o{left:.7rem}
+.flecha{inset:20%}
+.radar-blip{width:.7rem;height:.7rem;margin:-.35rem}
+
+.marcador{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.35rem}
+.marcador-tag{font-family:var(--f1);font-size:.52rem;letter-spacing:.24em;color:var(--c1)}
+.prox-etiqueta{font-size:1.25rem;letter-spacing:.1em;line-height:1.1}
+.medidor{display:flex;align-items:flex-end;gap:.22rem;height:2.6rem}
+.medidor i{flex:1;border-radius:2px;background:rgba(0,229,255,.12);border:1px solid rgba(0,229,255,.25);transition:background .35s,box-shadow .35s}
+.medidor i:nth-child(1){height:20%}.medidor i:nth-child(2){height:28%}.medidor i:nth-child(3){height:36%}.medidor i:nth-child(4){height:44%}.medidor i:nth-child(5){height:52%}
+.medidor i:nth-child(6){height:60%}.medidor i:nth-child(7){height:68%}.medidor i:nth-child(8){height:76%}.medidor i:nth-child(9){height:88%}.medidor i:nth-child(10){height:100%}
+.medidor i.on{background:var(--nivel,#4ab8ff);border-color:transparent;box-shadow:0 0 .5rem var(--nivel,#4ab8ff)}
+.medidor.max i.on{animation:parpadeo .5s infinite}
+.tendencia{font-family:var(--f1);font-size:.58rem;letter-spacing:.14em;color:rgba(230,251,255,.7)}
+.tendencia span{display:inline-block;margin-right:.2rem}
+.tendencia.sube{color:var(--verde)}.tendencia.baja{color:var(--rojo)}
+.aviso-seguridad{font-size:.75rem}
+
+/* Colección de huevos (score superior) */
+.coleccion{display:flex;align-items:center;gap:.45rem;padding:.3rem .6rem .3rem .55rem;background:rgba(3,14,26,.75);border:1px solid var(--linea);
+  border-radius:999px;box-shadow:0 0 .9rem rgba(0,229,255,.25),inset 0 0 .6rem rgba(0,229,255,.12)}
+.col-tag{font-family:var(--f1);font-size:.42rem;letter-spacing:.16em;color:var(--c1);writing-mode:vertical-rl;transform:rotate(180deg)}
+.coleccion .hud-huevos{gap:.35rem}
+.coleccion .hud-huevo{width:1.35rem;height:1.75rem}
+.coleccion .hud-huevo::after{content:"";position:absolute;left:50%;bottom:-.25rem;width:70%;height:.2rem;translate:-50% 0;border-radius:50%;background:rgba(0,229,255,.35);filter:blur(1px)}
+.col-cuenta{font-family:var(--f1);font-size:.8rem;font-weight:700;color:rgba(230,251,255,.7);min-width:2.1rem;text-align:right}
+.col-cuenta b{font-size:1.15rem;color:var(--ambar);text-shadow:0 0 .6rem var(--ambar)}
+.col-cuenta.sube{animation:encender 1s ease}
+.hud-marca{font-size:1rem}
+.hud-btn{width:2.5rem;height:2.5rem}.hud-btn svg{width:1.25rem}
+.hud-acciones{gap:.4rem}
+
+/* ---------- Personaje guía ---------- */
+.guia{position:absolute;left:.6rem;bottom:calc(14.2rem + var(--safe-b));z-index:6;width:6.6rem;pointer-events:none;transition:bottom .5s,transform .5s}
+#caceria[data-modo="enc"] .guia{bottom:calc(9rem + var(--safe-b));transform:scale(.9);transform-origin:left bottom}
+.guia-cuerpo{position:relative;width:100%;filter:drop-shadow(0 0 .6rem rgba(0,229,255,.55))}
+.guia-svg{width:100%;height:auto;overflow:visible;display:block}
+.guia[data-dir="izq"] .g-todo{transform:scaleX(-1);transform-origin:64px 70px}
+.g-todo{transition:transform .3s;transform-box:view-box}
+.guia-cuerpo{animation:respira 2.4s ease-in-out infinite}
+@keyframes respira{50%{transform:translateY(-.25rem)}}
+.g-ojo{transform-origin:78px 36px;transform-box:view-box;animation:parpadear 4.2s infinite}
+@keyframes parpadear{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+.g-antena{animation:antena 1.2s ease-in-out infinite}
+@keyframes antena{50%{fill:#fff;filter:drop-shadow(0 0 4px #00e5ff)}}
+.g-cola{transform-origin:38px 80px;transform-box:view-box;animation:cola 1.6s ease-in-out infinite}
+@keyframes cola{50%{transform:rotate(-8deg)}}
+.g-brazo{transform-origin:80px 80px;transform-box:view-box}
+.g-pierna{transform-box:view-box}
+.g-pierna-a{transform-origin:50px 98px}.g-pierna-b{transform-origin:72px 98px}
+/* Caminar */
+.guia[data-estado="camina"] .guia-cuerpo{animation:respira .45s ease-in-out infinite}
+.guia[data-estado="camina"] .g-pierna-a{animation:paso .45s ease-in-out infinite}
+.guia[data-estado="camina"] .g-pierna-b{animation:paso .45s ease-in-out infinite reverse}
+@keyframes paso{0%,100%{transform:rotate(14deg)}50%{transform:rotate(-14deg)}}
+/* Señalar (gira) */
+.guia[data-estado="senala"] .g-brazo{animation:senala .7s ease-in-out infinite}
+@keyframes senala{0%,100%{transform:rotate(-35deg)}50%{transform:rotate(-55deg)}}
+/* Emocionado / salta */
+.guia[data-estado="salta"] .guia-cuerpo{animation:salta .55s cubic-bezier(.3,0,.4,1) infinite}
+@keyframes salta{0%,100%{transform:translateY(0) scaleY(1)}10%{transform:translateY(0) scaleY(.88)}45%{transform:translateY(-1.4rem) scaleY(1.05)}}
+.guia[data-estado="salta"] .g-brazo{animation:senala .3s ease-in-out infinite}
+/* Feliz: giro */
+.guia[data-estado="feliz"] .guia-cuerpo{animation:feliz 1s ease-in-out}
+@keyframes feliz{0%{transform:none}30%{transform:translateY(-1.6rem) rotate(-12deg)}60%{transform:translateY(-1.6rem) rotate(12deg)}100%{transform:none}}
+
+/* Globo de diálogo */
+.guia-globo{position:absolute;left:5.9rem;bottom:3.6rem;width:max-content;max-width:14.5rem;padding:.55rem .75rem;background:rgba(240,255,253,.96);color:#062a38;
+  border-radius:.9rem .9rem .9rem .2rem;font-size:.98rem;font-weight:600;line-height:1.2;box-shadow:0 0 0 2px var(--c1),0 0 1.2rem rgba(0,229,255,.5);
+  opacity:0;transform:scale(.6) translateY(.5rem);transform-origin:left bottom;transition:opacity .25s,transform .25s cubic-bezier(.3,1.4,.5,1)}
+.guia-globo.on{opacity:1;transform:none}
+.guia-globo b{display:block;font-family:var(--f1);font-size:.5rem;letter-spacing:.2em;color:#0b9a95;margin-bottom:.15rem}
+.guia-globo::before{content:"";position:absolute;left:-.45rem;bottom:.35rem;border:.45rem solid transparent;border-right-color:var(--c1);border-left:0}
+.hud-marca small{white-space:nowrap;font-size:.4rem;letter-spacing:.12em}
