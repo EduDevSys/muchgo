@@ -1070,7 +1070,7 @@ $('#btn-seguir').addEventListener('click', () => { Sonido.click(); navegar(); })
 $('#btn-musica').addEventListener('click', (e) => { const on = Sonido.alternarMusica(); e.currentTarget.classList.toggle('mute', !on); toast(on ? 'MÚSICA ACTIVADA' : 'MÚSICA SILENCIADA'); });
 document.querySelectorAll('[data-abrir]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); $('#' + a.dataset.abrir).classList.add('on'); }));
 document.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => b.closest('.modal').classList.remove('on')));
-activarToquesSecretos($('#powered')); activarToquesSecretos($('#hud-marca'));
+activarToquesSecretos($('#logo-anillo')); activarToquesSecretos($('#hud-marca'));
 activarPresionLarga($('#hud-marca'));
 $('#demo-aqui').addEventListener('click', () => demoFijar(0));
 $('#demo-dist').addEventListener('input', (e) => { Sim.activo = true; Sim.dist = +e.target.value; $('#demo-dist-val').textContent = Sim.dist + ' m'; });
